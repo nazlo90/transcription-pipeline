@@ -230,6 +230,8 @@ class TranscriberBase(ABC):
       - AssemblyAITranscriber, DeepgramTranscriber (cloud)
     """
 
+    detected_language: str | None = None
+
     @abstractmethod
     def transcribe_chunk(
         self, wav_path: Path, offset: float
@@ -258,17 +260,20 @@ class MockTranscriber(TranscriberBase):
         for i in range(n):
             start = offset + i * step
             end = offset + (i + 1) * step
+            text = self.DEMO_TEXT[i % len(self.DEMO_TEXT)]
+            token_list = text.split()
+            word_dur = step / len(token_list)
             segments.append(Segment(
                 id=i,
                 start=round(start, 3),
                 end=round(end, 3),
-                text=self.DEMO_TEXT[i % len(self.DEMO_TEXT)],
+                text=text,
                 confidence=0.95,
                 words=[
                     WordTimestamp(word=w,
-                                  start=round(start + j * step / 10, 3),
-                                  end=round(start + (j + 1) * step / 10, 3))
-                    for j, w in enumerate(self.DEMO_TEXT[i % len(self.DEMO_TEXT)].split())
+                                  start=round(start + j * word_dur, 3),
+                                  end=round(start + (j + 1) * word_dur, 3))
+                    for j, w in enumerate(token_list)
                 ],
             ))
         return segments
@@ -298,6 +303,7 @@ class WhisperTranscriber(TranscriberBase):
             word_timestamps=True,
             vad_filter=True,   # skip non-speech frames
         )
+        self.detected_language = info.language
         results = []
         for i, seg in enumerate(segs):
             words = None
@@ -364,7 +370,7 @@ class TranscriptionPipeline:
 
         return TranscriptionResult(
             file=audio_path.name,
-            language=None,  # populated by WhisperTranscriber via info.language
+            language=self.transcriber.detected_language,
             duration=round(duration, 3),
             segments=all_segments,
         )
