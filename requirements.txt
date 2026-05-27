@@ -1,0 +1,11 @@
+# Core (required)
+# ffmpeg must be installed system-wide: apt install ffmpeg / brew install ffmpeg
+
+# Transcription backend (pick one or both)
+faster-whisper>=1.0.0          # recommended: 4× faster than openai-whisper, same accuracy
+
+# Optional: VAD-based chunking (better split boundaries on long files)
+webrtcvad>=2.0.10
+
+# Testing
+pytest>=8.0
